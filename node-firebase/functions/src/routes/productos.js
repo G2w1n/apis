@@ -1,10 +1,11 @@
 import { Router } from 'express';
 import * as productos from '../services/productos.js';
 import { autenticar, soloAdmin } from '../middleware/auth.js';
-import { validar } from '../middleware/validar.js';
+import { validar, validarId } from '../middleware/validar.js';
 import { productoSchema, productoUpdateSchema } from '../schemas.js';
 
 const r = Router();
+r.param('id', validarId);
 // El catálogo es público; crear, editar y eliminar requiere rol admin
 r.get('/', async (req, res) => res.json(await productos.listar(req.query)));
 r.get('/:id', async (req, res) => res.json(await productos.obtener(req.params.id)));

@@ -1,10 +1,11 @@
 import { Router } from 'express';
 import * as pedidos from '../services/pedidos.js';
 import { autenticar, soloAdmin } from '../middleware/auth.js';
-import { validar } from '../middleware/validar.js';
+import { validar, validarId } from '../middleware/validar.js';
 import { pedidoSchema, estadoSchema } from '../schemas.js';
 
 const r = Router();
+r.param('id', validarId);
 r.use(autenticar);
 
 // Header opcional "Idempotency-Key": si el cliente reenvía la misma petición

@@ -3,7 +3,7 @@ import { config } from '../config.js';
 import { AppError } from '../utils/AppError.js';
 
 export const firmarToken = (id, rol) =>
-  jwt.sign({ rol }, config.jwtSecret, { subject: id, expiresIn: config.jwtExpiracion });
+  jwt.sign({ rol }, config.jwtSecret, { subject: id, expiresIn: config.jwtExpiracion, algorithm: 'HS256' });
 
 // Verifica "Authorization: Bearer <token>" y deja req.usuario = { id, rol }
 export function autenticar(req, _res, next) {
@@ -12,7 +12,7 @@ export function autenticar(req, _res, next) {
     return next(new AppError(401, 'NO_AUTENTICADO', 'Se requiere un token Bearer'));
   }
   try {
-    const payload = jwt.verify(token, config.jwtSecret);
+    const payload = jwt.verify(token, config.jwtSecret, { algorithms: ['HS256'] });
     // La IP viaja con el usuario para dejarla en la auditoría
     req.usuario = { id: payload.sub, rol: payload.rol, ip: req.ip };
     next();

@@ -29,6 +29,23 @@ services:
     runtime: static
     buildCommand: echo "Sitio estático, no requiere build"
     staticPublishPath: ./node-firebase/public
+    # Cabeceras de seguridad: solo scripts propios (panel.js), solo se conecta a la API y no se puede incrustar en iframes
+    headers:
+      - path: /*
+        name: Content-Security-Policy
+        value: "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://g2w1n-tienda-express.onrender.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - path: /*
+        name: Strict-Transport-Security
+        value: max-age=31536000; includeSubDomains
 
   # ---------- Voltec: tienda en React (Vite) ----------
   - type: web

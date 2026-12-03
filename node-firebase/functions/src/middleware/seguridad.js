@@ -30,3 +30,13 @@ export const limiteGeneral = rateLimit({
   handler: (_req, _res, next, opciones) => next(new AppError(429, 'LIMITE_PETICIONES',
     'Demasiadas peticiones desde tu red. Espera un momento.', undefined, { 'Retry-After': Math.ceil(opciones.windowMs / 1000) })),
 });
+
+// ---------- Límite estricto para login y registro ----------
+export const limiteAuth = rateLimit({
+  windowMs: 60_000,
+  limit: config.limiteAuthPorMinuto,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  handler: (_req, _res, next, opciones) => next(new AppError(429, 'LIMITE_PETICIONES',
+    'Demasiados intentos de acceso desde tu red. Espera un momento.', undefined, { 'Retry-After': Math.ceil(opciones.windowMs / 1000) })),
+});

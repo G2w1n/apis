@@ -1,10 +1,12 @@
 import { z } from 'zod';
 
 const texto = (max) => z.string().trim().min(1, 'Es obligatorio').max(max);
-const precio = z.number({ invalid_type_error: 'Debe ser un número' }).positive('Debe ser mayor a 0').max(1_000_000)
+const precio = z.number({ error: 'Debe ser un número' }).positive('Debe ser mayor a 0').max(1_000_000)
   .refine((n) => Math.abs(n * 100 - Math.round(n * 100)) < 1e-6, 'Máximo 2 decimales');
-const entero = (min) => z.number({ invalid_type_error: 'Debe ser un número' }).int('Debe ser entero').min(min);
-const id = z.union([z.string().min(1), z.number()]).transform(String);
+const entero = (min) => z.number({ error: 'Debe ser un número' }).int('Debe ser entero').min(min);
+// IDs de Firestore: solo letras, números, guion y guion bajo. Evita rutas como "x/sub/doc"
+export const ID_VALIDO = /^[A-Za-z0-9_-]{1,128}$/;
+const id = z.union([z.string(), z.number()]).transform(String).refine((v) => ID_VALIDO.test(v), 'ID inválido');
 
 // Contraseña fuerte: evita claves fáciles de adivinar como "12345678" o "password"
 export const passwordFuerte = z.string()
@@ -40,7 +42,7 @@ export const productoSchema = z.object({
   categoria_id: id.nullable().optional(),
   // Solo http(s) o rutas relativas: bloquea "javascript:" y otros esquemas peligrosos
   imagen_url: z.string().trim().max(500)
-    .regex(/^(https?:\/\/|\/)/, 'Debe ser una URL http(s) o una ruta que empiece con /')
+    .regex(/^(https?:\/\/[^\s]+|\/(?!\/)[^\s]*)$/, 'Debe ser una URL http(s) o una ruta que empiece con /')
     .nullable().optional(),
 }).strict();
 
@@ -69,7 +71,7 @@ const envioSchema = z.object({
 
 // El pago es simulado: solo se guardan los últimos 4 dígitos; cualquier otro campo (como el número completo) se rechaza
 const pagoSchema = z.object({
-  metodo: z.enum(METODOS_PAGO, { errorMap: () => ({ message: `Debe ser uno de: ${METODOS_PAGO.join(', ')}` }) }),
+  metodo: z.enum(METODOS_PAGO, { error: `Debe ser uno de: ${METODOS_PAGO.join(', ')}` }),
   tarjeta_ultimos4: z.string().regex(/^\d{4}$/, 'Deben ser 4 dígitos').optional(),
 }).strict().superRefine((p, ctx) => {
   if (p.metodo === 'tarjeta' && !p.tarjeta_ultimos4) ctx.addIssue({ code: 'custom', path: ['tarjeta_ultimos4'], message: 'Es obligatorio para pagar con tarjeta' });

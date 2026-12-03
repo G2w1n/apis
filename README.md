@@ -34,6 +34,10 @@ Trabajo de la asignatura *Desarrollo de Aplicaciones Web* — Unidad 3: Framewor
 | **CI** | GitHub Actions ejecuta las 49 pruebas en cada `push` (con el emulador de Firestore) y compila el frontend. |
 | **Anti fuerza bruta** | 5 logins fallidos para un email desde la misma IP lo bloquean 15 min (`429` + `Retry-After`). Se guarda en la base de datos para que valga en todas las instancias. |
 | **Límite de peticiones** | Máximo `RATE_LIMIT_POR_MINUTO` (600 por defecto) peticiones por IP y minuto. |
+| **Límite en login y registro** | Máximo `RATE_LIMIT_AUTH_POR_MINUTO` (30 por defecto) intentos por IP y minuto; el login tarda lo mismo exista o no el email. |
+| **Tokens seguros** | JWT solo con HS256; la API no arranca sin `JWT_SECRET` (mínimo 32 caracteres) fuera del emulador. |
+| **IDs validados** | Los IDs solo aceptan letras, números, `-` y `_`: nadie puede apuntar a otras rutas de Firestore. |
+| **Cabeceras de seguridad** | CSP estricta en Voltec y en el panel; Swagger carga sus archivos con verificación de integridad (SRI). |
 | **CORS restringido** | Solo Voltec, el panel, Firebase Hosting y `localhost` pueden llamar a la API desde un navegador. |
 | **Contraseñas fuertes** | Mayúscula, minúscula, número y símbolo; Voltec muestra un medidor en vivo. |
 | **Auditoría** | Cada cambio de producto, stock, estado de pedido y cada bloqueo de login queda registrado (quién, qué, antes/después, IP, cuándo) **en la misma transacción** que el cambio. `GET /auditoria`. |

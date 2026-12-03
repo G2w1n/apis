@@ -21,11 +21,15 @@ export async function registrar({ nombre, email, password }, rol = 'cliente') {
   return { usuario: usuarioJSON(ref.id, usuario), token: firmarToken(ref.id, rol) };
 }
 
+// Hash de relleno: si el email no existe igual se ejecuta bcrypt, así la respuesta tarda lo mismo
+const HASH_RELLENO = bcrypt.hashSync('relleno-para-igualar-tiempos', 10);
+
 export async function login({ email, password }, ip) {
   await intentos.verificar(ip, email); // 429 si esta IP + email está bloqueada
   const snap = await col.usuarios.where('email', '==', email).limit(1).get();
   const doc = snap.docs[0];
-  if (!doc || !(await bcrypt.compare(password, doc.data().password_hash))) {
+  const valida = await bcrypt.compare(password, doc ? doc.data().password_hash : HASH_RELLENO);
+  if (!doc || !valida) {
     await intentos.registrarFallo(ip, email);
     throw new AppError(401, 'CREDENCIALES_INVALIDAS', 'Email o contraseña incorrectos');
   }

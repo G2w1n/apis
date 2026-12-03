@@ -1,10 +1,26 @@
 // Configuración central. En Cloud Functions las variables vienen de functions/.env
+const SECRETO_DEMO = 'solo-para-desarrollo-con-emulador';
+const usaEmulador = Boolean(process.env.FIRESTORE_EMULATOR_HOST);
+// Con la base real (Render, Firebase, serviceAccount local) el secreto es obligatorio:
+// si faltara, cualquiera podría firmar tokens de administrador con el valor por defecto.
+if (!process.env.JWT_SECRET && !usaEmulador) {
+  throw new Error('Falta la variable JWT_SECRET (texto largo y aleatorio). Ver functions/.env.example');
+}
+if (process.env.JWT_SECRET === 'pon-aqui-un-secreto-largo-y-aleatorio') {
+  throw new Error('JWT_SECRET sigue con el valor de ejemplo de .env.example: cámbialo por uno aleatorio');
+}
+if (process.env.JWT_SECRET && process.env.JWT_SECRET.length < 32 && !usaEmulador) {
+  throw new Error('JWT_SECRET es muy corto: usa al menos 32 caracteres aleatorios');
+}
+
 export const config = {
   puerto: Number(process.env.PORT) || 3000,
-  jwtSecret: process.env.JWT_SECRET || 'cambia-este-secreto-en-produccion',
+  jwtSecret: process.env.JWT_SECRET || SECRETO_DEMO,
   jwtExpiracion: process.env.JWT_EXPIRACION || '8h',
   // Límite general de peticiones por IP y por minuto (se puede subir para benchmarks)
   limitePorMinuto: Number(process.env.RATE_LIMIT_POR_MINUTO) || 600,
+  // Límite más estricto para login y registro (fuerza bruta y creación masiva de cuentas)
+  limiteAuthPorMinuto: Number(process.env.RATE_LIMIT_AUTH_POR_MINUTO) || 30,
   // Orígenes extra permitidos por CORS, separados por comas
   corsExtra: (process.env.CORS_ORIGENES || '').split(',').map((o) => o.trim()).filter(Boolean),
   // Con emulador se usa "demo-tienda" (el prefijo "demo-" no necesita credenciales).

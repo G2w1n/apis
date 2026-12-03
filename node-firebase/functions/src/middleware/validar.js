@@ -1,4 +1,5 @@
 import { AppError } from '../utils/AppError.js';
+import { ID_VALIDO } from '../schemas.js';
 
 // Valida req.body con un esquema Zod y reemplaza el body por los datos limpios
 export const validar = (esquema) => (req, _res, next) => {
@@ -10,3 +11,7 @@ export const validar = (esquema) => (req, _res, next) => {
   req.body = r.data;
   next();
 };
+
+// Para router.param('id', ...): un :id con caracteres raros (por ejemplo "a%2Fb") nunca llega a Firestore
+export const validarId = (_req, _res, next, id) =>
+  (ID_VALIDO.test(id) ? next() : next(new AppError(404, 'NO_ENCONTRADO', 'Recurso no encontrado')));

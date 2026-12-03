@@ -399,6 +399,27 @@ describe('Imágenes de productos', () => {
     assert.equal(r.status, 400);
     assert.equal(codigo(r), 'VALIDACION');
   });
+
+  it('rechaza URLs de otro sitio sin protocolo (//sitio.com)', async () => {
+    const r = await api('POST', '/productos', { token: admin, body: { sku: `T-${unico()}`, nombre: 'X', precio: 1, imagen_url: '//evil.example/x.png' } });
+    assert.equal(r.status, 400);
+  });
+
+  it('IDs con caracteres no permitidos responden 404 sin llegar a la base de datos', async () => {
+    for (const ruta of ['/productos/a%2Fb%2Fc', '/pedidos/..%2Fusuarios']) {
+      const r = await api('GET', ruta, { token: admin });
+      assert.equal(r.status, 404, ruta);
+    }
+    const r = await api('POST', '/stock/movimientos', { token: admin, body: { producto_id: 'x/y', tipo: 'entrada', cantidad: 1, motivo: 'X' } });
+    assert.equal(r.status, 400);
+  });
+
+  it('rechaza tokens sin firma (alg: none)', async () => {
+    const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
+    const falso = `${b64({ alg: 'none', typ: 'JWT' })}.${b64({ rol: 'admin', sub: 'x' })}.`;
+    const r = await api('GET', '/auditoria', { token: falso });
+    assert.equal(r.status, 401);
+  });
 });
 
 describe('Auditoría', () => {
