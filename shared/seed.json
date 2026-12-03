@@ -65,7 +65,8 @@
       "precio": 2599.0,
       "stock": 10,
       "stock_minimo": 3,
-      "categoria": "Laptops"
+      "categoria": "Laptops",
+      "imagen_url": "/img/productos/LAP-004.webp"
     },
     {
       "sku": "LAP-005",
@@ -74,7 +75,8 @@
       "precio": 3799.0,
       "stock": 5,
       "stock_minimo": 2,
-      "categoria": "Laptops"
+      "categoria": "Laptops",
+      "imagen_url": "/img/productos/LAP-005.webp"
     },
     {
       "sku": "LAP-006",
@@ -83,7 +85,8 @@
       "precio": 3199.0,
       "stock": 8,
       "stock_minimo": 2,
-      "categoria": "Laptops"
+      "categoria": "Laptops",
+      "imagen_url": "/img/productos/LAP-006.webp"
     },
     {
       "sku": "CEL-001",
@@ -122,7 +125,8 @@
       "precio": 999.0,
       "stock": 18,
       "stock_minimo": 5,
-      "categoria": "Celulares"
+      "categoria": "Celulares",
+      "imagen_url": "/img/productos/CEL-004.webp"
     },
     {
       "sku": "CEL-005",
@@ -131,7 +135,8 @@
       "precio": 3499.0,
       "stock": 6,
       "stock_minimo": 2,
-      "categoria": "Celulares"
+      "categoria": "Celulares",
+      "imagen_url": "/img/productos/CEL-005.webp"
     },
     {
       "sku": "CEL-006",
@@ -140,7 +145,8 @@
       "precio": 1299.0,
       "stock": 3,
       "stock_minimo": 4,
-      "categoria": "Celulares"
+      "categoria": "Celulares",
+      "imagen_url": "/img/productos/CEL-006.webp"
     },
     {
       "sku": "ACC-001",
@@ -179,7 +185,8 @@
       "precio": 549.0,
       "stock": 14,
       "stock_minimo": 4,
-      "categoria": "Accesorios"
+      "categoria": "Accesorios",
+      "imagen_url": "/img/productos/ACC-004.webp"
     },
     {
       "sku": "ACC-005",
@@ -188,7 +195,8 @@
       "precio": 499.0,
       "stock": 11,
       "stock_minimo": 3,
-      "categoria": "Accesorios"
+      "categoria": "Accesorios",
+      "imagen_url": "/img/productos/ACC-005.webp"
     },
     {
       "sku": "ACC-006",
@@ -197,7 +205,8 @@
       "precio": 329.0,
       "stock": 7,
       "stock_minimo": 3,
-      "categoria": "Accesorios"
+      "categoria": "Accesorios",
+      "imagen_url": "/img/productos/ACC-006.webp"
     }
   ]
 }
