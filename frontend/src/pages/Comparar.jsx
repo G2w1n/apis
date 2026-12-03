@@ -10,6 +10,7 @@ import { useBackend } from '../context/ApiContext.jsx';
 import ArteProducto from '../components/ArteProducto.jsx';
 import { StockChip, Vacio } from '../components/ui.jsx';
 import { soles } from '../utils/formato.js';
+import { camposPresentes, especificaciones, formatear } from '../data/especificaciones.js';
 
 export default function Comparar() {
   const { lista, quitar } = useComparar();
@@ -39,6 +40,27 @@ export default function Comparar() {
     );
   }
 
+  // Ficha técnica: una fila por característica; se marca el mejor valor numérico
+  const filasFicha = camposPresentes(validos.map((p) => p.sku)).map((campo) => {
+    const numeros = validos.map((p) => especificaciones(p.sku)?.[campo.k]).filter((v) => typeof v === 'number');
+    const mejor = campo.mejor && numeros.length > 1 && new Set(numeros).size > 1
+      ? (campo.mejor === 'max' ? Math.max(...numeros) : Math.min(...numeros)) : null;
+    return {
+      titulo: campo.t,
+      valor: (p) => {
+        const v = especificaciones(p.sku)?.[campo.k];
+        const texto = formatear(campo, v);
+        if (!texto) return <span className="text-slate-600">—</span>;
+        return (
+          <span className={`flex flex-wrap items-center gap-2 text-sm ${v === mejor ? 'font-semibold text-white' : 'text-slate-300'}`}>
+            {texto}
+            {v === mejor && <span className="flex items-center gap-1 rounded-full bg-emerald-400/15 px-2 py-0.5 text-xs font-semibold text-emerald-300"><Crown className="h-3 w-3" />Mejor</span>}
+          </span>
+        );
+      },
+    };
+  });
+
   const filas = [
     { titulo: 'Precio', valor: (p) => (
       <span className="flex items-center gap-2 font-display text-2xl font-bold">
@@ -48,7 +70,8 @@ export default function Comparar() {
     { titulo: 'Diferencia', valor: (p) => (p.precio === minimo ? <span className="text-slate-500">—</span> : <span className="text-amber-300">+{soles(p.precio - minimo)} ({Math.round(((p.precio - minimo) / minimo) * 100)}%)</span>) },
     { titulo: 'Categoría', valor: (p) => p.categoria?.nombre ?? '—' },
     { titulo: 'Disponibilidad', valor: (p) => <span className="flex items-center gap-2"><StockChip producto={p} /><span className="text-sm text-slate-400">{p.stock} u{validos.length > 1 && p.stock === maximoStock ? ' · más stock' : ''}</span></span> },
-    { titulo: 'Características', valor: (p) => <span className="text-sm text-slate-300">{p.descripcion || '—'}</span> },
+    ...filasFicha,
+    { titulo: 'Resumen', valor: (p) => <span className="text-sm text-slate-300">{p.descripcion || '—'}</span> },
     { titulo: 'SKU', valor: (p) => <span className="font-mono text-xs text-slate-500">{p.sku}</span> },
   ];
 

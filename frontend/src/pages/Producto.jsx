@@ -13,6 +13,7 @@ import HistorialProducto from '../components/HistorialProducto.jsx';
 import { ErrorCaja, StockChip } from '../components/ui.jsx';
 import { DetalleEsqueleto } from '../components/Esqueletos.jsx';
 import { soles } from '../utils/formato.js';
+import { CAMPOS, especificaciones, formatear } from '../data/especificaciones.js';
 
 export default function Producto() {
   const { id } = useParams();
@@ -25,6 +26,9 @@ export default function Producto() {
 
   if (isLoading) return <DetalleEsqueleto />;
   if (isError) return <div className="pt-10"><ErrorCaja error={error} reintentar={refetch} /></div>;
+
+  const specs = especificaciones(producto.sku) ?? {};
+  const ficha = CAMPOS.map((campo) => ({ campo, texto: formatear(campo, specs[campo.k]) })).filter((f) => f.texto);
 
   // Solo el admin ve los campos editables; para el cliente es una página normal
   const campo = (nombre, tipo, opciones = {}) => (
@@ -98,6 +102,19 @@ export default function Producto() {
           </ul>
         </div>
       </div>
+      {ficha.length > 0 && (
+        <section className="mt-12">
+          <h2 className="font-display text-2xl font-bold">Ficha técnica</h2>
+          <dl className="tarjeta mt-4 grid overflow-hidden sm:grid-cols-2">
+            {ficha.map(({ campo, texto }) => (
+              <div key={campo.k} className="flex gap-4 border-b border-borde/60 px-5 py-3 text-sm">
+                <dt className="w-36 shrink-0 text-slate-500">{campo.t}</dt>
+                <dd className="text-slate-200">{texto}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
       {esAdmin && <HistorialProducto productoId={producto.id} />}
     </div>
   );
