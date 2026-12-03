@@ -547,3 +547,90 @@ describe('Checkout (envío y pago)', () => {
     assert.ok(!JSON.stringify(r.body).includes('4242424242424242'));
   });
 });
+
+describe('Ficha técnica', () => {
+  it('guarda, actualiza y valida las especificaciones del producto', async () => {
+    const p = await crearProducto(admin, { especificaciones: { ram: 16, procesador: 'Core i5', vacio: '' } });
+    assert.deepEqual(p.especificaciones, { ram: 16, procesador: 'Core i5' }, 'los valores vacíos se descartan');
+    const r = await api('PATCH', `/productos/${p.id}`, { token: admin, body: { especificaciones: { ram: 32 } } });
+    assert.equal(r.status, 200);
+    assert.deepEqual(r.body.especificaciones, { ram: 32 });
+    const mala = await api('PATCH', `/productos/${p.id}`, { token: admin, body: { especificaciones: { 'Clave Rara': 1 } } });
+    assert.equal(mala.status, 400);
+    const larga = await api('PATCH', `/productos/${p.id}`, { token: admin, body: { especificaciones: { extra: 'x'.repeat(201) } } });
+    assert.equal(larga.status, 400);
+  });
+});
+
+describe('Subida de fotos', () => {
+  const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+
+  it('el admin sube una foto y cualquiera la puede ver desde otro dominio', async () => {
+    const r = await api('POST', '/imagenes', { token: admin, body: { datos: PNG } });
+    assert.equal(r.status, 201);
+    assert.match(r.body.url, /\/api\/v1\/imagenes\/[A-Za-z0-9_-]+$/);
+    const foto = await fetch(r.body.url.replace(/^.*\/api\/v1/, BASE));
+    assert.equal(foto.status, 200);
+    assert.equal(foto.headers.get('content-type'), 'image/png');
+    assert.equal(foto.headers.get('cross-origin-resource-policy'), 'cross-origin');
+  });
+
+  it('solo el admin puede subir, y solo imágenes JPG, PNG o WEBP', async () => {
+    assert.equal((await api('POST', '/imagenes', { body: { datos: PNG } })).status, 401);
+    assert.equal((await api('POST', '/imagenes', { token: cliente.token, body: { datos: PNG } })).status, 403);
+    const svg = await api('POST', '/imagenes', { token: admin, body: { datos: 'data:image/svg+xml;base64,PHN2Zz4=' } });
+    assert.equal(svg.status, 400, 'SVG puede llevar scripts: se rechaza');
+    assert.equal((await api('GET', '/imagenes/noexiste123')).status, 404);
+  });
+});
+
+describe('Importación desde Excel', () => {
+  it('crea los nuevos, actualiza los existentes y reporta las filas con error', async () => {
+    const existente = await crearProducto(admin, { precio: 50, stock: 7, descripcion: 'Original' });
+    const sku = `IMP-${unico()}`;
+    const r = await api('POST', '/productos/importar', {
+      token: admin,
+      body: { productos: [
+        { sku, nombre: 'Importado', precio: 99.9, stock: 4, especificaciones: { ram: 8 } },
+        { sku: existente.sku, precio: 45.5, stock: 999 },
+        { sku: 'MALO', nombre: '', precio: -1 },
+        { sku: `X-${unico()}`, nombre: 'Sin categoría válida', precio: 10, categoria: 'No existe' },
+      ] },
+    });
+    assert.equal(r.status, 200);
+    assert.equal(r.body.creados, 1);
+    assert.equal(r.body.actualizados, 1);
+    assert.deepEqual(r.body.errores.map((e) => e.fila), [4, 5]);
+    const actualizado = (await api('GET', `/productos/${existente.id}`)).body;
+    assert.equal(actualizado.precio, 45.5);
+    assert.equal(actualizado.stock, 7, 'la importación no cambia el stock de productos existentes');
+    assert.equal(actualizado.descripcion, 'Original', 'una columna ausente no borra el dato');
+  });
+
+  it('solo el admin puede importar', async () => {
+    const r = await api('POST', '/productos/importar', { token: cliente.token, body: { productos: [{ sku: 'A', nombre: 'B', precio: 1 }] } });
+    assert.equal(r.status, 403);
+  });
+});
+
+describe('Recuperar contraseña', () => {
+  it('responde igual exista o no el correo (no revela qué cuentas existen)', async () => {
+    const si = await api('POST', '/auth/olvide', { body: { email: cliente.email } });
+    const no = await api('POST', '/auth/olvide', { body: { email: `nadie_${unico().toLowerCase()}@test.pe` } });
+    assert.equal(si.status, 200);
+    assert.equal(no.status, 200);
+    assert.equal(si.body.mensaje, no.body.mensaje);
+  });
+
+  it('el enlace cambia la contraseña una sola vez', async (t) => {
+    const r = await api('POST', '/auth/olvide', { body: { email: cliente.email } });
+    if (!r.body.enlace_desarrollo) return t.skip('solo se puede probar con el emulador (sin correo real)');
+    const token = new URL(r.body.enlace_desarrollo).searchParams.get('token');
+    const debil = await api('POST', '/auth/restablecer', { body: { token, password: '123' } });
+    assert.equal(debil.status, 400, 'exige contraseña fuerte');
+    assert.equal((await api('POST', '/auth/restablecer', { body: { token, password: 'Cambiada123*' } })).status, 200);
+    assert.equal((await api('POST', '/auth/restablecer', { body: { token, password: 'Otra123*x' } })).status, 400, 'un solo uso');
+    assert.equal((await api('POST', '/auth/login', { body: { email: cliente.email, password: 'Cambiada123*' } })).status, 200);
+    assert.equal((await api('POST', '/auth/restablecer', { body: { token: 'f'.repeat(64), password: 'Cambiada123*' } })).status, 400);
+  });
+});

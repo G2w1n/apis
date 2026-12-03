@@ -15,6 +15,7 @@ export const productoJSON = (id, p) => ({
   stock_minimo: p.stock_minimo,
   bajo_stock: p.stock <= p.stock_minimo,
   imagen_url: p.imagen_url ?? null,
+  especificaciones: p.especificaciones ?? {},
   categoria: p.categoria_id ? { id: p.categoria_id, nombre: p.categoria_nombre } : null,
   activo: p.activo,
   created_at: iso(p.created_at),

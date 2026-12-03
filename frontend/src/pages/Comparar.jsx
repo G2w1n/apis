@@ -10,7 +10,7 @@ import { useBackend } from '../context/ApiContext.jsx';
 import ArteProducto from '../components/ArteProducto.jsx';
 import { StockChip, Vacio } from '../components/ui.jsx';
 import { soles } from '../utils/formato.js';
-import { camposPresentes, especificaciones, formatear } from '../data/especificaciones.js';
+import { camposPresentes, formatear } from '../data/especificaciones.js';
 
 export default function Comparar() {
   const { lista, quitar } = useComparar();
@@ -41,14 +41,14 @@ export default function Comparar() {
   }
 
   // Ficha técnica: una fila por característica; se marca el mejor valor numérico
-  const filasFicha = camposPresentes(validos.map((p) => p.sku)).map((campo) => {
-    const numeros = validos.map((p) => especificaciones(p.sku)?.[campo.k]).filter((v) => typeof v === 'number');
+  const filasFicha = camposPresentes(validos.map((p) => p.especificaciones)).map((campo) => {
+    const numeros = validos.map((p) => p.especificaciones?.[campo.k]).filter((v) => typeof v === 'number');
     const mejor = campo.mejor && numeros.length > 1 && new Set(numeros).size > 1
       ? (campo.mejor === 'max' ? Math.max(...numeros) : Math.min(...numeros)) : null;
     return {
       titulo: campo.t,
       valor: (p) => {
-        const v = especificaciones(p.sku)?.[campo.k];
+        const v = p.especificaciones?.[campo.k];
         const texto = formatear(campo, v);
         if (!texto) return <span className="text-slate-600">—</span>;
         return (

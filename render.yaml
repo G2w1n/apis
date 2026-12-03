@@ -22,6 +22,11 @@ services:
       # Pega aquí TODO el contenido del JSON de la cuenta de servicio de Firebase (proyecto probandoapi-8c9b8)
       - key: FIREBASE_SERVICE_ACCOUNT
         sync: false
+      # Correos (opcional): clave de API de Brevo y el correo remitente verificado en Brevo
+      - key: BREVO_API_KEY
+        sync: false
+      - key: CORREO_REMITENTE
+        sync: false
 
   # ---------- Panel web (sitio estático) ----------
   - type: web

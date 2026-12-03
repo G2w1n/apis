@@ -56,6 +56,7 @@ export default function Login() {
             <label className="etiqueta" htmlFor="password">Contraseña</label>
             <input id="password" type="password" className="campo" required minLength={modo === 'registro' ? 8 : 1} autoComplete={modo === 'login' ? 'current-password' : 'new-password'} {...campo('password')} />
             {modo === 'registro' && <MedidorPassword password={form.password} />}
+            {modo === 'login' && <Link to="/olvide" className="mt-2 inline-block text-xs text-slate-400 hover:text-acento">¿Olvidaste tu contraseña?</Link>}
           </div>
           {error && <p className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-300">{error}</p>}
           <button className="btn-primario w-full py-3" disabled={enviando}>

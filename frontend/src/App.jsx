@@ -25,6 +25,8 @@ const AdminPedidos = lazy(() => import('./pages/admin/Pedidos.jsx'));
 const Inventario = lazy(() => import('./pages/admin/Inventario.jsx'));
 const Auditoria = lazy(() => import('./pages/admin/Auditoria.jsx'));
 // También se cargan bajo demanda: el checkout (formularios + confeti), el comparador, el comprobante y la paleta
+const Olvide = lazy(() => import('./pages/Recuperar.jsx').then((m) => ({ default: m.Olvide })));
+const Restablecer = lazy(() => import('./pages/Recuperar.jsx').then((m) => ({ default: m.Restablecer })));
 const Checkout = lazy(() => import('./pages/checkout/Checkout.jsx'));
 const Comparar = lazy(() => import('./pages/Comparar.jsx'));
 const Comprobante = lazy(() => import('./pages/Comprobante.jsx'));
@@ -72,6 +74,8 @@ export default function App() {
           <Route path="catalogo" element={<Catalogo />} />
           <Route path="producto/:id" element={<Producto />} />
           <Route path="login" element={<Login />} />
+          <Route path="olvide" element={<Olvide />} />
+          <Route path="restablecer" element={<Restablecer />} />
           <Route path="comparar" element={<Comparar />} />
           <Route path="mis-pedidos" element={<RutaProtegida><MisPedidos /></RutaProtegida>} />
           <Route path="checkout" element={<RutaProtegida><Checkout /></RutaProtegida>} />

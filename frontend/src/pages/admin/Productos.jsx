@@ -1,7 +1,10 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { ChevronDown, FileSpreadsheet, ImageUp, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { CAMPOS, esNumerico, unidad } from '../../data/especificaciones.js';
+import { comprimirImagen } from '../../utils/imagen.js';
+import ImportarExcel from './ImportarExcel.jsx';
 import { useCategorias, useProductos } from '../../api/consultas.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { mensajeError } from '../../api/cliente.js';
@@ -10,7 +13,7 @@ import { ErrorCaja, Modal, Paginacion, StockChip } from '../../components/ui.jsx
 import { FilasEsqueleto } from '../../components/Esqueletos.jsx';
 import { soles } from '../../utils/formato.js';
 
-const VACIO = { sku: '', nombre: '', descripcion: '', precio: '', stock: '10', stock_minimo: '3', categoria_id: '', imagen_url: '' };
+const VACIO = { sku: '', nombre: '', descripcion: '', precio: '', stock: '10', stock_minimo: '3', categoria_id: '', imagen_url: '', especificaciones: {} };
 
 export default function AdminProductos() {
   const { api } = useAuth();
@@ -18,6 +21,7 @@ export default function AdminProductos() {
   const [buscar, setBuscar] = useState('');
   const [pagina, setPagina] = useState(1);
   const [editando, setEditando] = useState(null); // null = cerrado, {} = nuevo, producto = editar
+  const [importando, setImportando] = useState(false);
   const productos = useProductos({ q: buscar, page: pagina, limit: 10, orden: '-creado' });
 
   const eliminar = useMutation({
@@ -33,6 +37,7 @@ export default function AdminProductos() {
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
           <input className="campo pl-10" placeholder="Buscar por nombre o SKU" value={buscar} onChange={(e) => { setBuscar(e.target.value); setPagina(1); }} aria-label="Buscar productos" />
         </div>
+        <button className="btn-secundario" onClick={() => setImportando(true)}><FileSpreadsheet className="h-4 w-4" />Importar Excel</button>
         <button className="btn-primario" onClick={() => setEditando({})}><Plus className="h-4 w-4" />Nuevo producto</button>
       </div>
 
@@ -69,8 +74,20 @@ export default function AdminProductos() {
       )}
       <Paginacion meta={productos.data?.meta} alCambiar={setPagina} />
       <FormularioProducto producto={editando} alCerrar={() => setEditando(null)} />
+      <ImportarExcel abierto={importando} alCerrar={() => setImportando(false)} />
     </div>
   );
+}
+
+// Convierte los textos del formulario a lo que espera la API: números donde corresponde y sin vacíos
+function fichaParaEnviar(ficha) {
+  const salida = {};
+  for (const c of CAMPOS) {
+    const v = String(ficha[c.k] ?? '').trim();
+    if (v === '') continue;
+    salida[c.k] = esNumerico(c) && !Number.isNaN(Number(v)) ? Number(v) : v;
+  }
+  return salida;
 }
 
 function FormularioProducto({ producto, alCerrar }) {
@@ -81,13 +98,17 @@ function FormularioProducto({ producto, alCerrar }) {
   const [form, setForm] = useState(VACIO);
   const [error, setError] = useState(null);
   const [cargado, setCargado] = useState(null);
+  const [subiendo, setSubiendo] = useState(false);
+  const [verFicha, setVerFicha] = useState(false);
+  const archivo = useRef(null);
 
   // Al abrir el modal, rellenar el formulario con el producto (o vacío si es nuevo)
   if (producto !== cargado) {
     setCargado(producto);
     setError(null);
     setForm(producto?.id
-      ? { ...VACIO, ...producto, precio: String(producto.precio), stock_minimo: String(producto.stock_minimo), categoria_id: producto.categoria?.id ?? '', imagen_url: producto.imagen_url ?? '' }
+      ? { ...VACIO, ...producto, precio: String(producto.precio), stock_minimo: String(producto.stock_minimo), categoria_id: producto.categoria?.id ?? '', imagen_url: producto.imagen_url ?? '',
+        especificaciones: Object.fromEntries(Object.entries(producto.especificaciones ?? {}).map(([k, v]) => [k, String(v)])) }
       : VACIO);
   }
 
@@ -98,6 +119,7 @@ function FormularioProducto({ producto, alCerrar }) {
         precio: Number(form.precio), stock_minimo: Number(form.stock_minimo),
         categoria_id: form.categoria_id || null,
         imagen_url: form.imagen_url.trim() || null,
+        especificaciones: fichaParaEnviar(form.especificaciones),
         ...(esNuevo && { stock: Number(form.stock) }), // el stock de un producto existente solo cambia con movimientos
       };
       return esNuevo ? api('POST', '/productos', { body }) : api('PATCH', `/productos/${producto.id}`, { body });
@@ -107,6 +129,31 @@ function FormularioProducto({ producto, alCerrar }) {
   });
 
   const campo = (nombre) => ({ value: form[nombre], onChange: (e) => setForm({ ...form, [nombre]: e.target.value }) });
+  const campoFicha = (k) => ({
+    value: form.especificaciones[k] ?? '',
+    onChange: (e) => setForm({ ...form, especificaciones: { ...form.especificaciones, [k]: e.target.value } }),
+  });
+  const llenos = CAMPOS.filter((c) => (form.especificaciones[c.k] ?? '') !== '').length;
+
+  // Foto desde la PC: se comprime en el navegador y se sube a la API
+  const subirFoto = async (e) => {
+    const elegido = e.target.files?.[0];
+    e.target.value = '';
+    if (!elegido) return;
+    setSubiendo(true);
+    setError(null);
+    try {
+      const datos = await comprimirImagen(elegido);
+      const { url } = (await api('POST', '/imagenes', { body: { datos } })).datos;
+      setForm((f) => ({ ...f, imagen_url: url }));
+      toast.success('Foto subida. Guarda el producto para aplicarla.');
+    } catch (err) {
+      setError(err.message && !err.status ? err.message : mensajeError(err));
+    } finally {
+      setSubiendo(false);
+    }
+  };
+
   return (
     <Modal titulo={esNuevo ? 'Nuevo producto' : 'Editar producto'} abierto={Boolean(producto)} alCerrar={alCerrar}>
       <form className="grid grid-cols-2 gap-4" onSubmit={(e) => { e.preventDefault(); guardar.mutate(); }}>
@@ -126,11 +173,33 @@ function FormularioProducto({ producto, alCerrar }) {
           </select>
         </div>
         <div className="col-span-2">
-          <label className="etiqueta" htmlFor="imagen">Imagen (URL o ruta /img/...)</label>
+          <label className="etiqueta" htmlFor="imagen">Imagen</label>
           <div className="flex gap-3">
-            <input id="imagen" className="campo" placeholder="https://… o /img/productos/LAP-001.webp" {...campo('imagen_url')} />
             {form.imagen_url && <img src={form.imagen_url} alt="" className="h-11 w-11 shrink-0 rounded-lg bg-white object-contain" />}
+            <input id="imagen" className="campo" placeholder="Sube una foto o pega una URL" {...campo('imagen_url')} />
+            <input ref={archivo} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={subirFoto} />
+            <button type="button" className="btn-secundario shrink-0" disabled={subiendo} onClick={() => archivo.current?.click()}>
+              <ImageUp className="h-4 w-4" />{subiendo ? 'Subiendo…' : 'Subir foto'}
+            </button>
           </div>
+          <p className="mt-1 text-xs text-slate-500">JPG, PNG o WEBP. Se reduce automáticamente para que cargue rápido.</p>
+        </div>
+        <div className="col-span-2 rounded-xl border border-borde">
+          <button type="button" className="flex w-full items-center justify-between px-4 py-3 text-sm font-semibold" onClick={() => setVerFicha(!verFicha)} aria-expanded={verFicha}>
+            <span>Ficha técnica <span className="font-normal text-slate-500">· {llenos} de {CAMPOS.length} datos</span></span>
+            <ChevronDown className={`h-4 w-4 transition-transform ${verFicha ? 'rotate-180' : ''}`} />
+          </button>
+          {verFicha && (
+            <div className="grid grid-cols-2 gap-3 border-t border-borde p-4">
+              {CAMPOS.map((c) => (
+                <div key={c.k} className={esNumerico(c) ? '' : 'col-span-2 sm:col-span-1'}>
+                  <label className="etiqueta" htmlFor={`ficha-${c.k}`}>{c.t}{unidad(c) && ` (${unidad(c)})`}</label>
+                  <input id={`ficha-${c.k}`} className="campo" {...(esNumerico(c) ? { type: 'number', min: 0, step: 'any' } : { maxLength: 200 })} {...campoFicha(c.k)} />
+                </div>
+              ))}
+              <p className="col-span-2 text-xs text-slate-500">Deja vacío lo que no aplique. Los datos numéricos se comparan en el Comparador y se marca el mejor.</p>
+            </div>
+          )}
         </div>
         {error && <p className="col-span-2 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-300">{error}</p>}
         <div className="col-span-2 flex justify-end gap-2 pt-2">

@@ -1,4 +1,8 @@
+import { createHash, randomBytes } from 'node:crypto';
 import bcrypt from 'bcryptjs';
+import { config } from '../config.js';
+import * as correo from './correo.js';
+import * as auditoria from './auditoria.js';
 import { db, col } from '../firebase.js';
 import { AppError } from '../utils/AppError.js';
 import { firmarToken } from '../middleware/auth.js';
@@ -42,4 +46,43 @@ export async function obtener(id) {
   const doc = await col.usuarios.doc(id).get();
   if (!doc.exists) throw new AppError(401, 'NO_AUTENTICADO', 'El usuario ya no existe');
   return usuarioJSON(doc.id, doc.data());
+}
+
+// ---------- Recuperar contraseña ----------
+// Se guarda solo el hash del token: quien lea la base de datos no puede usar el enlace.
+const VIGENCIA_MS = 30 * 60_000;
+const hashToken = (t) => createHash('sha256').update(t).digest('hex');
+
+// Siempre responde lo mismo, exista o no el correo: así nadie puede averiguar qué emails están registrados
+export async function solicitarRestablecer(email) {
+  const snap = await col.usuarios.where('email', '==', email).limit(1).get();
+  const doc = snap.docs[0];
+  if (doc) {
+    const token = randomBytes(32).toString('hex');
+    await col.restablecer.doc(hashToken(token)).set({ usuario_id: doc.id, expira: new Date(Date.now() + VIGENCIA_MS), created_at: new Date() });
+    const enlace = `${config.urlTienda}/restablecer?token=${token}`;
+    correo.restablecerPassword(doc.data(), enlace); // sin await: la respuesta no revela si el correo existe por lo que tarda
+    // Solo con el emulador (pruebas locales sin correo) se devuelve el enlace para poder probar el flujo
+    if (process.env.FIRESTORE_EMULATOR_HOST && !correo.correoConfigurado()) return { mensaje: MENSAJE_OLVIDE, enlace_desarrollo: enlace };
+  }
+  return { mensaje: MENSAJE_OLVIDE };
+}
+const MENSAJE_OLVIDE = 'Si el correo está registrado, te enviamos un enlace para crear una nueva contraseña.';
+
+export async function restablecer({ token, password }) {
+  const ref = col.restablecer.doc(hashToken(token));
+  const passwordHash = await bcrypt.hash(password, 10);
+  await db.runTransaction(async (tx) => {
+    const doc = await tx.get(ref);
+    if (!doc.exists || doc.data().expira.toMillis() < Date.now()) {
+      throw new AppError(400, 'ENLACE_INVALIDO', 'El enlace venció o ya fue usado. Solicita uno nuevo.');
+    }
+    const usuarioRef = col.usuarios.doc(doc.data().usuario_id);
+    const usuario = await tx.get(usuarioRef);
+    if (!usuario.exists) throw new AppError(400, 'ENLACE_INVALIDO', 'El enlace venció o ya fue usado. Solicita uno nuevo.');
+    tx.update(usuarioRef, { password_hash: passwordHash });
+    tx.delete(ref); // un solo uso
+    auditoria.registrar(tx, { id: usuario.id }, 'usuario.restablecer_password', 'usuario', usuario.id, {});
+  });
+  return { mensaje: 'Contraseña actualizada. Ya puedes iniciar sesión.' };
 }

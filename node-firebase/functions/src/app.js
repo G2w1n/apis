@@ -7,6 +7,7 @@ import productosRoutes from './routes/productos.js';
 import pedidosRoutes from './routes/pedidos.js';
 import stockRoutes from './routes/stock.js';
 import auditoriaRoutes from './routes/auditoria.js';
+import imagenesRoutes from './routes/imagenes.js';
 import { TARIFAS } from './services/envios.js';
 import { rutaNoEncontrada, manejarErrores } from './middleware/errores.js';
 import { opcionesCors, limiteGeneral } from './middleware/seguridad.js';
@@ -19,6 +20,8 @@ app.set('trust proxy', 1);
 app.use(helmet());
 app.use(cors(opcionesCors));
 app.use(limiteGeneral);
+// Las fotos y la importación desde Excel (hasta 1 MB) se leen aparte; el resto de la API acepta máx. 100 KB
+app.use(['/api/v1/imagenes', '/api/v1/productos/importar'], express.json({ limit: '1mb' }));
 app.use(express.json({ limit: '100kb' }));
 
 const salud = (_req, res) => res.json({ status: 'ok', framework: 'express', base_datos: 'firestore' });
@@ -42,6 +45,7 @@ v1.use('/productos', productosRoutes);
 v1.use('/pedidos', pedidosRoutes);
 v1.use('/stock', stockRoutes);
 v1.use('/auditoria', auditoriaRoutes);
+v1.use('/imagenes', imagenesRoutes);
 v1.get('/envios/tarifas', (_req, res) => res.json(TARIFAS));
 app.use('/api/v1', v1);
 

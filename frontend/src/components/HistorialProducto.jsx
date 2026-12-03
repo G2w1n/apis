@@ -1,16 +1,18 @@
 import { ArrowRight, History } from 'lucide-react';
 import { useAuditoria } from '../api/consultas.js';
 import { fecha, soles } from '../utils/formato.js';
+import { CAMPOS } from '../data/especificaciones.js';
 
 const NOMBRES = { precio: 'Precio', nombre: 'Nombre', descripcion: 'Descripción', stock_minimo: 'Stock mínimo', sku: 'SKU', imagen_url: 'Imagen', categoria_id: 'Categoría' };
-const mostrar = (campo, v) => (v === null || v === undefined || v === '' ? '—' : campo === 'precio' ? soles(v) : String(v));
+const FICHA = Object.fromEntries(CAMPOS.map((c) => [`especificaciones.${c.k}`, `Ficha · ${c.t}`]));
+const mostrar = (campo, v) => (v === null || v === undefined || v === '' ? '—' : campo === 'precio' ? soles(v) : typeof v === 'object' ? 'datos anteriores' : String(v));
 
 function Evento({ r }) {
   const d = r.detalle ?? {};
   if (r.accion === 'producto.actualizar') {
     return Object.entries(d.cambios ?? {}).map(([campo, { antes, despues }]) => (
       <span key={campo} className="flex flex-wrap items-center gap-1.5">
-        <b className="font-medium text-slate-300">{NOMBRES[campo] ?? campo}:</b>
+        <b className="font-medium text-slate-300">{NOMBRES[campo] ?? FICHA[campo] ?? campo}:</b>
         <span className="text-red-300 line-through decoration-red-400/50">{mostrar(campo, antes)}</span>
         <ArrowRight className="h-3 w-3 text-slate-500" aria-hidden />
         <span className="text-emerald-300">{mostrar(campo, despues)}</span>

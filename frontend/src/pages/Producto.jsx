@@ -13,7 +13,7 @@ import HistorialProducto from '../components/HistorialProducto.jsx';
 import { ErrorCaja, StockChip } from '../components/ui.jsx';
 import { DetalleEsqueleto } from '../components/Esqueletos.jsx';
 import { soles } from '../utils/formato.js';
-import { CAMPOS, especificaciones, formatear } from '../data/especificaciones.js';
+import { CAMPOS, formatear } from '../data/especificaciones.js';
 
 export default function Producto() {
   const { id } = useParams();
@@ -27,7 +27,7 @@ export default function Producto() {
   if (isLoading) return <DetalleEsqueleto />;
   if (isError) return <div className="pt-10"><ErrorCaja error={error} reintentar={refetch} /></div>;
 
-  const specs = especificaciones(producto.sku) ?? {};
+  const specs = producto.especificaciones ?? {};
   const ficha = CAMPOS.map((campo) => ({ campo, texto: formatear(campo, specs[campo.k]) })).filter((f) => f.texto);
 
   // Solo el admin ve los campos editables; para el cliente es una página normal

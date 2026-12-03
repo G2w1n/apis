@@ -66,4 +66,6 @@ export const col = {
   idempotencia: db.collection('_idempotencia'),
   auditoria: db.collection('auditoria'),
   intentosLogin: db.collection('_intentos_login'),
+  imagenes: db.collection('imagenes'),
+  restablecer: db.collection('_restablecer_password'),
 };

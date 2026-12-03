@@ -21,7 +21,16 @@ export function diferencias(antes, cambios) {
   const resultado = {};
   for (const [campo, valor] of Object.entries(cambios)) {
     if (campo === 'updated_at' || campo === 'categoria_nombre') continue;
-    if ((antes[campo] ?? null) !== (valor ?? null)) resultado[campo] = { antes: antes[campo] ?? null, despues: valor ?? null };
+    const previo = antes[campo];
+    // Ficha técnica (objeto): se registra cada característica que cambió, ej. "especificaciones.ram"
+    if (valor && typeof valor === 'object' && !(valor instanceof Date)) {
+      const anterior = previo && typeof previo === 'object' ? previo : {};
+      for (const k of new Set([...Object.keys(anterior), ...Object.keys(valor)])) {
+        if ((anterior[k] ?? null) !== (valor[k] ?? null)) resultado[`${campo}.${k}`] = { antes: anterior[k] ?? null, despues: valor[k] ?? null };
+      }
+      continue;
+    }
+    if ((previo ?? null) !== (valor ?? null)) resultado[campo] = { antes: previo ?? null, despues: valor ?? null };
   }
   return resultado;
 }

@@ -109,3 +109,52 @@ export async function eliminar(id, actor) {
     auditoria.registrar(tx, actor, 'producto.eliminar', 'producto', id, { sku: doc.data().sku, nombre: doc.data().nombre });
   });
 }
+
+/*
+ * Importación masiva (Excel/CSV convertido a filas en el navegador).
+ * Por cada fila: si el SKU ya existe se actualiza (precio, nombre, ficha…; el stock no se toca),
+ * si no existe se crea. Una fila con error no detiene a las demás: se informa cuál falló y por qué.
+ */
+export async function importar(filas, actor, { esquemaFila, esquemaNuevo }) {
+  const categorias = new Map();
+  for (const d of (await col.categorias.get()).docs) categorias.set(d.data().nombre.trim().toLowerCase(), d.id);
+
+  const resultado = { creados: 0, actualizados: 0, errores: [] };
+  for (const [i, fila] of filas.entries()) {
+    const numero = i + 2; // fila 1 del Excel = encabezados
+    const r = esquemaFila.safeParse(fila);
+    if (!r.success) {
+      resultado.errores.push({ fila: numero, sku: fila?.sku ?? null, mensaje: r.error.issues.map((x) => `${x.path.join('.') || 'fila'}: ${x.message}`).join('; ') });
+      continue;
+    }
+    const { categoria, ...datos } = r.data;
+    let categoria_id;
+    if (categoria) {
+      categoria_id = categorias.get(categoria.toLowerCase());
+      if (!categoria_id) { resultado.errores.push({ fila: numero, sku: datos.sku, mensaje: `La categoría "${categoria}" no existe` }); continue; }
+    }
+    try {
+      const existente = (await col.productos.where('sku', '==', datos.sku).limit(1).get()).docs.find((d) => d.data().activo);
+      if (existente) {
+        // Solo se cambian las columnas que vinieron con dato (una celda vacía no borra nada).
+        // El stock no se toca: solo cambia con movimientos (kardex). La ficha se combina con la actual.
+        const cambios = Object.fromEntries(Object.entries(datos).filter(([k]) => k !== 'stock' && k !== 'sku' && k in fila));
+        if (cambios.especificaciones) cambios.especificaciones = { ...(existente.data().especificaciones ?? {}), ...cambios.especificaciones };
+        await actualizar(existente.id, { ...cambios, ...(categoria_id && { categoria_id }) }, actor);
+        resultado.actualizados++;
+      } else {
+        const nuevo = esquemaNuevo.safeParse(fila);
+        if (!nuevo.success) {
+          resultado.errores.push({ fila: numero, sku: datos.sku, mensaje: `Producto nuevo: ${nuevo.error.issues.map((x) => `${x.path.join('.')}: ${x.message}`).join('; ')}` });
+          continue;
+        }
+        const { categoria: _c, ...completo } = nuevo.data;
+        await crear({ ...completo, ...(categoria_id && { categoria_id }) }, actor);
+        resultado.creados++;
+      }
+    } catch (e) {
+      resultado.errores.push({ fila: numero, sku: datos.sku, mensaje: e.message });
+    }
+  }
+  return resultado;
+}

@@ -23,6 +23,11 @@ export const config = {
   limiteAuthPorMinuto: Number(process.env.RATE_LIMIT_AUTH_POR_MINUTO) || 30,
   // Orígenes extra permitidos por CORS, separados por comas
   corsExtra: (process.env.CORS_ORIGENES || '').split(',').map((o) => o.trim()).filter(Boolean),
+  // Dirección de la tienda: se usa en los enlaces de los correos
+  urlTienda: (process.env.URL_TIENDA || 'https://g2w1n-voltec.onrender.com').replace(/\/$/, ''),
+  // Correos (Brevo, plan gratis 300/día). Sin estas variables los correos solo se muestran en la consola
+  brevoApiKey: process.env.BREVO_API_KEY || '',
+  correoRemitente: process.env.CORREO_REMITENTE || '',
   // Con emulador se usa "demo-tienda" (el prefijo "demo-" no necesita credenciales).
   // En la nube el SDK toma el proyecto de Cloud Functions o de la cuenta de servicio.
   proyectoId: process.env.GCLOUD_PROJECT || process.env.FIREBASE_PROJECT_ID
