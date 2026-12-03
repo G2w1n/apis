@@ -7,7 +7,6 @@ import { Ayuda, EtiquetaMenu, MenuDesplegable, OpcionMenu, SeparadorMenu } from 
 import { useTema } from '../context/TemaContext.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useCarrito } from '../context/CarritoContext.jsx';
-import SelectorApi from './SelectorApi.jsx';
 
 const enlace = ({ isActive }) => `rounded-lg px-3 py-2 text-sm font-medium transition ${isActive ? 'text-white bg-white/5' : 'text-slate-400 hover:text-white'}`;
 
@@ -53,7 +52,6 @@ export default function Navbar() {
             <Search className="h-4 w-4" aria-hidden />Buscar
             <kbd className="rounded border border-borde px-1.5 text-[10px] font-semibold text-slate-500">Ctrl K</kbd>
           </button>
-          <div className="hidden xl:block"><SelectorApi /></div>
           {usuario ? (
             <div className="hidden sm:block">
               <MenuDesplegable disparador={
@@ -105,7 +103,6 @@ export default function Navbar() {
         <div className="border-t border-borde px-4 py-3 md:hidden">
           <nav className="flex flex-col gap-1">{enlaces}</nav>
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <SelectorApi />
             {usuario
               ? <button className="btn-secundario" onClick={salir}><LogOut className="h-4 w-4" />Salir</button>
               : <Link to="/login" className="btn-secundario" onClick={() => setMenu(false)}><Package className="h-4 w-4" />Ingresar</Link>}

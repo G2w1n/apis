@@ -6,7 +6,6 @@ import Navbar from './components/Navbar.jsx';
 import Footer from './components/Footer.jsx';
 import CarritoDrawer from './components/CarritoDrawer.jsx';
 import AvisoLento from './components/AvisoLento.jsx';
-import ConsolaApi from './components/ConsolaApi.jsx';
 import BarraComparar from './components/BarraComparar.jsx';
 import RutaProtegida from './components/RutaProtegida.jsx';
 import Inicio from './pages/Inicio.jsx';
@@ -24,7 +23,6 @@ const Dashboard = lazy(() => import('./pages/admin/Dashboard.jsx'));
 const AdminProductos = lazy(() => import('./pages/admin/Productos.jsx'));
 const AdminPedidos = lazy(() => import('./pages/admin/Pedidos.jsx'));
 const Inventario = lazy(() => import('./pages/admin/Inventario.jsx'));
-const Concurrencia = lazy(() => import('./pages/admin/Concurrencia.jsx'));
 const Auditoria = lazy(() => import('./pages/admin/Auditoria.jsx'));
 // También se cargan bajo demanda: el checkout (formularios + confeti), el comparador, el comprobante y la paleta
 const Checkout = lazy(() => import('./pages/checkout/Checkout.jsx'));
@@ -58,7 +56,6 @@ function Tienda() {
       </main>
       <Footer />
       <CarritoDrawer />
-      <ConsolaApi />
       <Suspense fallback={null}><Paleta /></Suspense>
       <BarraComparar />
     </>
@@ -83,7 +80,6 @@ export default function App() {
             <Route path="productos" element={<AdminProductos />} />
             <Route path="pedidos" element={<AdminPedidos />} />
             <Route path="inventario" element={<Inventario />} />
-            <Route path="concurrencia" element={<Concurrencia />} />
             <Route path="auditoria" element={<Auditoria />} />
           </Route>
           <Route path="*" element={<NoEncontrado />} />

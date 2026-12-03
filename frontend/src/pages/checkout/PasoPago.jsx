@@ -6,7 +6,7 @@ import { ArrowLeft, ArrowRight, Banknote, CreditCard, Lock, Smartphone } from 'l
 import Campo from './Campo.jsx';
 import TarjetaVisual from './TarjetaVisual.jsx';
 import { esquemaPago } from './esquemas.js';
-import { formatearNumero, formatearVencimiento, marca as marcaDe, NUMEROS_DE_PRUEBA } from './tarjeta.js';
+import { formatearNumero, formatearVencimiento, marca as marcaDe } from './tarjeta.js';
 
 const METODOS = [
   { id: 'tarjeta', texto: 'Tarjeta', detalle: 'Crédito o débito', icono: CreditCard },
@@ -49,7 +49,6 @@ export default function PasoPago({ inicial, alVolver, alContinuar }) {
               <TarjetaVisual numero={numero} titular={watch('titular')} vencimiento={watch('vencimiento')} cvv={watch('cvv')} marca={marca} girada={girada} />
               <div className="grid gap-4 sm:grid-cols-2">
                 <Campo id="numero" etiqueta="Número de tarjeta" inputMode="numeric" autoComplete="cc-number" className="sm:col-span-2" error={errors.numero}
-                  ayuda={`Prueba: ${NUMEROS_DE_PRUEBA.map((n) => n.numero).join(' o ')}`}
                   {...register('numero', { onChange: (e) => setValue('numero', formatearNumero(e.target.value)) })} />
                 <Campo id="titular" etiqueta="Titular" autoComplete="cc-name" className="sm:col-span-2" error={errors.titular}
                   {...register('titular', { onChange: (e) => setValue('titular', e.target.value.toUpperCase()) })} />
@@ -64,7 +63,7 @@ export default function PasoPago({ inicial, alVolver, alContinuar }) {
             <div className="grid gap-4 sm:grid-cols-2">
               <Campo id="celular" etiqueta="Celular con Yape" inputMode="numeric" placeholder="987654321" error={errors.celular} {...register('celular')} />
               <Campo id="codigo" etiqueta="Código de aprobación" inputMode="numeric" maxLength={6} placeholder="123456" error={errors.codigo}
-                ayuda="Simulado: cualquier número de 6 dígitos" {...register('codigo')} />
+                ayuda="Lo encuentras en tu app Yape" {...register('codigo')} />
             </div>
           )}
           {metodo === 'contraentrega' && (
@@ -75,7 +74,7 @@ export default function PasoPago({ inicial, alVolver, alContinuar }) {
         </motion.div>
       </AnimatePresence>
 
-      <p className="mt-5 flex items-center gap-2 text-xs text-slate-500"><Lock className="h-3.5 w-3.5" />Pago simulado para el proyecto: a la API solo se envían el método y los últimos 4 dígitos.</p>
+      <p className="mt-5 flex items-center gap-2 text-xs text-slate-500"><Lock className="h-3.5 w-3.5" />Pago seguro: nunca guardamos el número completo de tu tarjeta ni el CVV.</p>
       <div className="mt-6 flex justify-between">
         <button type="button" className="btn-secundario" onClick={alVolver}><ArrowLeft className="h-4 w-4" />Envío</button>
         <button className="btn-primario px-6 py-3">Revisar pedido <ArrowRight className="h-4 w-4" /></button>

@@ -55,7 +55,7 @@ export default function Comparar() {
   return (
     <div className="pt-8">
       <h1 className="flex items-center gap-3 font-display text-3xl font-bold sm:text-4xl"><GitCompareArrows className="h-8 w-8 text-violeta" />Comparador</h1>
-      <p className="mb-8 mt-1 text-slate-400">Precios y stock actualizados al momento desde la API.</p>
+      <p className="mb-8 mt-1 text-slate-400">Precios y stock actualizados al momento.</p>
       <div className="overflow-x-auto">
         <div className="grid min-w-[640px] gap-4" style={{ gridTemplateColumns: `9rem repeat(${productos.length}, minmax(0, 1fr))` }}>
           <div />

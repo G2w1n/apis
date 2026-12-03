@@ -3,11 +3,10 @@ import { useNavigate } from 'react-router-dom';
 import { Command } from 'cmdk';
 import * as Dialog from '@radix-ui/react-dialog';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight, GitCompareArrows, Home, LayoutDashboard, LogIn, LogOut, Moon, Package, Search, Server, ShoppingBag, Sun, Terminal } from 'lucide-react';
+import { ArrowRight, GitCompareArrows, Home, LayoutDashboard, LogIn, LogOut, Moon, Package, Search, Server, ShoppingBag, Sun } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { OPCIONES, useBackend } from '../context/ApiContext.jsx';
 import { useTema } from '../context/TemaContext.jsx';
-import { useConsola } from '../context/ConsolaContext.jsx';
 import { useCarrito } from '../context/CarritoContext.jsx';
 import ArteProducto from './ArteProducto.jsx';
 import { soles } from '../utils/formato.js';
@@ -56,7 +55,6 @@ export default function Paleta() {
   const { api, usuario, esAdmin, logout } = useAuth();
   const { backend, cambiarBackend } = useBackend();
   const { tema, alternar } = useTema();
-  const consola = useConsola();
   const carrito = useCarrito();
 
   useEffect(() => {
@@ -100,7 +98,7 @@ export default function Paleta() {
       <Dialog.Description className="sr-only">Busca productos, navega por la tienda o ejecuta acciones</Dialog.Description>
       <div className="flex items-center gap-3 border-b border-borde px-4">
         <Search className="h-5 w-5 text-slate-500" aria-hidden />
-        <Command.Input value={texto} onValueChange={setTexto} autoFocus placeholder="Busca productos, páginas o acciones…  (prueba &quot;ipone&quot;)"
+        <Command.Input value={texto} onValueChange={setTexto} autoFocus placeholder="Busca productos, páginas o acciones…"
           className="h-14 flex-1 bg-transparent text-base text-slate-100 outline-none placeholder:text-slate-500" />
         <kbd className="rounded-md border border-borde px-1.5 py-0.5 text-[11px] text-slate-500">Esc</kbd>
       </div>
@@ -136,7 +134,6 @@ export default function Paleta() {
             <Grupo titulo="Acciones">
               <Command.Item className={item} onSelect={() => ejecutar(() => carrito.setAbierto(true))}><ShoppingBag className="h-4 w-4" />Abrir carrito ({carrito.cantidadTotal})</Command.Item>
               <Command.Item className={item} onSelect={() => ejecutar(alternar)}>{tema === 'oscuro' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}Cambiar a modo {tema === 'oscuro' ? 'claro' : 'oscuro'}</Command.Item>
-              <Command.Item className={item} onSelect={() => ejecutar(consola.alternar)}><Terminal className="h-4 w-4" />Abrir consola de la API</Command.Item>
               {usuario
                 ? <Command.Item className={item} onSelect={() => ejecutar(() => { navegar('/'); logout(); })}><LogOut className="h-4 w-4" />Cerrar sesión</Command.Item>
                 : <Command.Item className={item} onSelect={() => ejecutar(() => navegar('/login'))}><LogIn className="h-4 w-4" />Iniciar sesión</Command.Item>}

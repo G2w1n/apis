@@ -30,7 +30,7 @@ export default function TarjetaVisual({ numero, titular, vencimiento, cvv, marca
         <div className={`${cara} [transform:rotateY(180deg)]`} style={{ padding: 0 }}>
           <div className="mt-6 h-10 bg-black/70" />
           <div className="mx-5 mt-5 flex items-center justify-end rounded bg-white/90 px-3 py-1.5 font-mono text-slate-900">{cvv || '•••'}</div>
-          <p className="mx-5 mt-4 text-[10px] opacity-70">Pago simulado: el número completo nunca se envía a la API.</p>
+          <p className="mx-5 mt-4 text-[10px] opacity-70">Tus datos viajan protegidos.</p>
         </div>
       </motion.div>
     </div>

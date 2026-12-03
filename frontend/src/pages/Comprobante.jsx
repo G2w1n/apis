@@ -32,7 +32,7 @@ export default function Comprobante() {
             <p className="flex items-center gap-2 font-display text-2xl font-bold">
               <span className="grid h-8 w-8 place-items-center rounded-lg bg-[#0f172a] text-[#22d3ee]"><Zap className="h-5 w-5" fill="currentColor" /></span>VOLTEC
             </p>
-            <p className="mt-1 text-xs text-[#64748b]">Proyecto académico · comprobante sin valor tributario</p>
+            <p className="mt-1 text-xs text-[#64748b]">Tecnología para tu día a día</p>
           </div>
           <div className="text-right">
             <p className="text-xs uppercase tracking-wide text-[#64748b]">Comprobante de compra</p>
@@ -75,7 +75,7 @@ export default function Comprobante() {
           <div className="flex justify-between"><dt className="text-[#475569]">Envío</dt><dd className="tabular-nums">{p.costo_envio ? soles(p.costo_envio) : 'Gratis'}</dd></div>
           <div className="flex justify-between border-t border-[#0f172a] pt-2 text-base font-bold"><dt>Total</dt><dd className="tabular-nums">{soles(p.total)}</dd></div>
         </dl>
-        <p className="mt-10 text-center text-xs text-[#94a3b8]">Gracias por comprar en Voltec · Generado desde la API ({p.id})</p>
+        <p className="mt-10 text-center text-xs text-[#94a3b8]">Gracias por comprar en Voltec</p>
       </article>
     </div>
   );

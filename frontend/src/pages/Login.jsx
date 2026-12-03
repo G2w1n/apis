@@ -6,11 +6,6 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { mensajeError } from '../api/cliente.js';
 import MedidorPassword, { passwordValida } from '../components/MedidorPassword.jsx';
 
-const DEMO = {
-  admin: { email: 'admin@tienda.pe', password: 'Admin123*' },
-  cliente: { email: 'cliente@tienda.pe', password: 'Cliente123*' },
-};
-
 export default function Login() {
   const { login, registro } = useAuth();
   const navegar = useNavigate();
@@ -75,13 +70,6 @@ export default function Login() {
           </button>
         </p>
 
-        <div className="mt-6 border-t border-borde pt-5">
-          <p className="mb-3 text-center text-xs uppercase tracking-wide text-slate-500">Acceso rápido para la demo</p>
-          <div className="grid grid-cols-2 gap-2">
-            <button className="btn-secundario" disabled={enviando} onClick={() => entrar(DEMO.cliente)}>Cliente demo</button>
-            <button className="btn-secundario" disabled={enviando} onClick={() => entrar(DEMO.admin)}>Admin demo</button>
-          </div>
-        </div>
       </div>
       <p className="mt-4 text-center text-xs text-slate-500"><Link to="/" className="hover:text-white">← Volver a la tienda</Link></p>
     </div>

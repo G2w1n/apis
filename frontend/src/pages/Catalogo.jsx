@@ -68,8 +68,7 @@ export default function Catalogo() {
       </div>
       {editable && (
         <p className="mb-6 rounded-xl border border-violeta/30 bg-violeta/10 px-4 py-3 text-sm text-violet-200">
-          ✏️ Haz clic en un <b>precio</b> para cambiarlo, o usa <b>−1 / +1 / +5</b> para el stock. Cada cambio se envía a la API
-          y aparece en la <b>Consola API</b> (abajo a la izquierda).
+          ✏️ Haz clic en un <b>precio</b> para cambiarlo, o usa <b>−1 / +1 / +5</b> para el stock. Los cambios se guardan al instante.
         </p>
       )}
 

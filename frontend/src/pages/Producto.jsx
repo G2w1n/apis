@@ -45,7 +45,7 @@ export default function Producto() {
         <div className="animate-aparecer">
           {esAdmin && (
             <p className="mb-4 flex items-center gap-2 rounded-xl border border-violeta/30 bg-violeta/10 px-3 py-2 text-xs text-violet-200">
-              <PencilRuler className="h-4 w-4 shrink-0" aria-hidden />Eres admin: haz clic en cualquier dato para editarlo. Los cambios van directo a la API.
+              <PencilRuler className="h-4 w-4 shrink-0" aria-hidden />Eres admin: haz clic en cualquier dato para editarlo. Los cambios se guardan al instante.
             </p>
           )}
           <p className="text-sm font-medium uppercase tracking-wide text-acento">{producto.categoria?.nombre}</p>
