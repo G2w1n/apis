@@ -6,7 +6,7 @@ info:
     API implementada con **Node.js + Express + Firebase Firestore**.
     Cumple este contrato y pasa las pruebas de `tests/contrato.test.js`.
 
-    **Cómo probar:** usa `POST /auth/login` con `admin@tienda.pe` / `Admin123*`, copia el `token`,
+    **Cómo probar:** usa `POST /auth/login` con tu email y contraseña, copia el `token`,
     pulsa **Authorize** y pégalo. Los IDs son textos generados por Firestore.
 
     **Seguridad:** 5 logins fallidos bloquean ese email 15 min (429), hay un límite de peticiones por IP (429)
@@ -250,7 +250,7 @@ paths:
               required: [email, password]
               properties:
                 email: { type: string, example: admin@tienda.pe }
-                password: { type: string, example: Admin123* }
+                password: { type: string, example: TuContraseña123* }
       responses:
         '200': { description: Sesión iniciada, content: { application/json: { schema: { $ref: '#/components/schemas/Sesion' } } } }
         '401': { description: CREDENCIALES_INVALIDAS }

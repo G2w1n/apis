@@ -3,6 +3,7 @@ import { AppError, noEncontrado } from '../utils/AppError.js';
 import { leerPaginacion, paginar } from '../utils/paginacion.js';
 import { productoJSON } from '../utils/serializar.js';
 import * as auditoria from './auditoria.js';
+import { cambiaCatalogo, enCache } from '../utils/catalogo.js';
 
 const ORDENES = { nombre: 'nombre', precio: 'precio', stock: 'stock', creado: 'created_at' };
 
@@ -11,9 +12,12 @@ const ORDENES = { nombre: 'nombre', precio: 'precio', stock: 'stock', creado: 'c
  * búsqueda por texto. Para un catálogo de tamaño moderado filtramos en memoria;
  * en producción con miles de productos se usaría Algolia/Typesense o índices compuestos.
  */
+// Productos activos (leídos de Firestore como máximo cada 15 s; ver utils/catalogo.js)
+const activos = () => enCache('activos', async () =>
+  (await col.productos.where('activo', '==', true).get()).docs.map((d) => productoJSON(d.id, d.data())));
+
 export async function listar(query) {
-  const snap = await col.productos.where('activo', '==', true).get();
-  let items = snap.docs.map((d) => productoJSON(d.id, d.data()));
+  let items = [...(await activos())];
 
   const q = (query.q || '').toString().trim().toLowerCase();
   if (q) items = items.filter((p) => p.nombre.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q));
@@ -31,6 +35,8 @@ export async function listar(query) {
 }
 
 export async function obtener(id) {
+  const enCatalogo = (await activos()).find((p) => p.id === id);
+  if (enCatalogo) return enCatalogo;
   const doc = await col.productos.doc(id).get();
   if (!doc.exists || !doc.data().activo) throw noEncontrado('Producto');
   return productoJSON(doc.id, doc.data());
@@ -43,7 +49,8 @@ async function leerCategoria(tx, categoriaId) {
   return { categoria_id: cat.id, categoria_nombre: cat.data().nombre };
 }
 
-export async function crear(datos, actor) {
+export const crear = (datos, actor) => cambiaCatalogo(() => crearSinCache(datos, actor));
+async function crearSinCache(datos, actor) {
   const ref = col.productos.doc();
   const ahora = new Date();
   const { categoria_id, ...resto } = datos;
@@ -71,7 +78,8 @@ export async function crear(datos, actor) {
   return productoJSON(ref.id, producto);
 }
 
-export async function actualizar(id, cambios, actor) {
+export const actualizar = (id, cambios, actor) => cambiaCatalogo(() => actualizarSinCache(id, cambios, actor));
+async function actualizarSinCache(id, cambios, actor) {
   const ref = col.productos.doc(id);
   let resultado;
   try {
@@ -100,7 +108,8 @@ export async function actualizar(id, cambios, actor) {
 }
 
 // Borrado lógico: el producto desaparece del catálogo pero los pedidos y el kardex conservan su historia
-export async function eliminar(id, actor) {
+export const eliminar = (id, actor) => cambiaCatalogo(() => eliminarSinCache(id, actor));
+async function eliminarSinCache(id, actor) {
   const ref = col.productos.doc(id);
   await db.runTransaction(async (tx) => {
     const doc = await tx.get(ref);

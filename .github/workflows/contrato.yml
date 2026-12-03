@@ -24,6 +24,13 @@ jobs:
           java-version: 21
       - name: Probar Express + Firestore
         working-directory: node-firebase
+        # Las pruebas hacen cientos de peticiones y pedidos desde la misma IP en segundos:
+        # se suben los límites anti-abuso solo aquí (en producción quedan los valores por defecto)
+        env:
+          RATE_LIMIT_POR_MINUTO: 5000
+          RATE_LIMIT_AUTH_POR_MINUTO: 1000
+          RATE_LIMIT_REGISTRO_POR_HORA: 500
+          MAX_PEDIDOS_PENDIENTES: 1000
         run: |
           npm install -g firebase-tools
           npm ci --prefix functions

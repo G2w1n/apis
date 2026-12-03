@@ -18,11 +18,17 @@ export const config = {
   jwtSecret: process.env.JWT_SECRET || SECRETO_DEMO,
   jwtExpiracion: process.env.JWT_EXPIRACION || '8h',
   // Límite general de peticiones por IP y por minuto (se puede subir para benchmarks)
-  limitePorMinuto: Number(process.env.RATE_LIMIT_POR_MINUTO) || 600,
+  limitePorMinuto: Number(process.env.RATE_LIMIT_POR_MINUTO) || 300,
   // Límite más estricto para login y registro (fuerza bruta y creación masiva de cuentas)
   limiteAuthPorMinuto: Number(process.env.RATE_LIMIT_AUTH_POR_MINUTO) || 30,
   // Orígenes extra permitidos por CORS, separados por comas
   corsExtra: (process.env.CORS_ORIGENES || '').split(',').map((o) => o.trim()).filter(Boolean),
+  // Anti-acaparamiento: pedidos sin pagar que puede tener un cliente a la vez,
+  // y horas tras las que un pedido pendiente se cancela solo y libera el stock
+  maxPedidosPendientes: Number(process.env.MAX_PEDIDOS_PENDIENTES) || 3,
+  horasPedidoPendiente: Number(process.env.PEDIDO_PENDIENTE_HORAS) || 48,
+  // Cuentas nuevas por IP y por hora (bots que crean cuentas en masa)
+  limiteRegistroPorHora: Number(process.env.RATE_LIMIT_REGISTRO_POR_HORA) || 20,
   // Dirección de la tienda: se usa en los enlaces de los correos
   urlTienda: (process.env.URL_TIENDA || 'https://g2w1n-voltec.onrender.com').replace(/\/$/, ''),
   // Correos (Brevo, plan gratis 300/día). Sin estas variables los correos solo se muestran en la consola

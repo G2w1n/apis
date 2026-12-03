@@ -623,14 +623,64 @@ describe('Recuperar contraseña', () => {
   });
 
   it('el enlace cambia la contraseña una sola vez', async (t) => {
-    const r = await api('POST', '/auth/olvide', { body: { email: cliente.email } });
+    // Cliente propio: cambiar la contraseña cierra sus sesiones y no debe afectar a las demás pruebas
+    const c = await nuevoCliente();
+    const r = await api('POST', '/auth/olvide', { body: { email: c.email } });
     if (!r.body.enlace_desarrollo) return t.skip('solo se puede probar con el emulador (sin correo real)');
     const token = new URL(r.body.enlace_desarrollo).searchParams.get('token');
     const debil = await api('POST', '/auth/restablecer', { body: { token, password: '123' } });
     assert.equal(debil.status, 400, 'exige contraseña fuerte');
     assert.equal((await api('POST', '/auth/restablecer', { body: { token, password: 'Cambiada123*' } })).status, 200);
     assert.equal((await api('POST', '/auth/restablecer', { body: { token, password: 'Otra123*x' } })).status, 400, 'un solo uso');
-    assert.equal((await api('POST', '/auth/login', { body: { email: cliente.email, password: 'Cambiada123*' } })).status, 200);
+    assert.equal((await api('POST', '/auth/login', { body: { email: c.email, password: 'Cambiada123*' } })).status, 200);
     assert.equal((await api('POST', '/auth/restablecer', { body: { token: 'f'.repeat(64), password: 'Cambiada123*' } })).status, 400);
+  });
+});
+
+describe('Protecciones anti-abuso', () => {
+  it('cambiar la contraseña cierra todas las sesiones abiertas', async (t) => {
+    const c = await nuevoCliente();
+    const r = await api('POST', '/auth/olvide', { body: { email: c.email } });
+    if (!r.body.enlace_desarrollo) return t.skip('solo se puede probar con el emulador (sin correo real)');
+    assert.equal((await api('GET', '/auth/me', { token: c.token })).status, 200);
+    const token = new URL(r.body.enlace_desarrollo).searchParams.get('token');
+    assert.equal((await api('POST', '/auth/restablecer', { body: { token, password: 'Distinta123*' } })).status, 200);
+    const vieja = await api('GET', '/auth/me', { token: c.token });
+    assert.equal(vieja.status, 401, 'la sesión anterior ya no vale');
+    assert.equal(codigo(vieja), 'SESION_CERRADA');
+    const nueva = await api('POST', '/auth/login', { body: { email: c.email, password: 'Distinta123*' } });
+    assert.equal((await api('GET', '/auth/me', { token: nueva.body.token })).status, 200);
+  });
+
+  it('máximo 3 enlaces de recuperación por cuenta cada hora', async (t) => {
+    const c = await nuevoCliente();
+    const pedir = () => api('POST', '/auth/olvide', { body: { email: c.email } });
+    const primeros = [await pedir(), await pedir(), await pedir()];
+    if (!primeros[0].body.enlace_desarrollo) return t.skip('solo se puede probar con el emulador (sin correo real)');
+    assert.ok(primeros.every((x) => x.body.enlace_desarrollo));
+    const cuarto = await pedir();
+    assert.equal(cuarto.status, 200, 'la respuesta es la misma (no revela nada)');
+    assert.equal(cuarto.body.enlace_desarrollo, undefined, 'pero ya no se genera otro enlace');
+  });
+
+  it('rechaza archivos que dicen ser imagen pero no lo son', async () => {
+    const falso = `data:image/png;base64,${Buffer.from('<script>alert(1)</script>').toString('base64')}`;
+    const r = await api('POST', '/imagenes', { token: admin, body: { datos: falso } });
+    assert.equal(r.status, 400);
+    assert.equal(codigo(r), 'IMAGEN_INVALIDA');
+  });
+
+  it('un cuerpo demasiado grande responde 413, no error interno', async () => {
+    const r = await api('POST', '/productos', { token: admin, body: { sku: 'GRANDE', nombre: 'x', precio: 1, descripcion: 'x'.repeat(150_000) } });
+    assert.equal(r.status, 413);
+    assert.equal(codigo(r), 'CUERPO_MUY_GRANDE');
+  });
+
+  it('el catálogo refleja la venta al instante aunque esté en caché', async () => {
+    const p = await crearProducto(admin, { precio: 20, stock: 4 });
+    await api('GET', '/productos?limit=100'); // llena la caché
+    const r = await api('POST', '/pedidos', { token: cliente.token, body: { items: [{ producto_id: p.id, cantidad: 1 }] } });
+    assert.equal(r.status, 201);
+    assert.equal((await api('GET', `/productos/${p.id}`)).body.stock, 3);
   });
 });

@@ -40,3 +40,15 @@ export const limiteAuth = rateLimit({
   handler: (_req, _res, next, opciones) => next(new AppError(429, 'LIMITE_PETICIONES',
     'Demasiados intentos de acceso desde tu red. Espera un momento.', undefined, { 'Retry-After': Math.ceil(opciones.windowMs / 1000) })),
 });
+
+// ---------- Cuentas nuevas por red y por hora ----------
+// Frena a los bots que crean cuentas en masa. 20/hora por IP: en una universidad o cabina
+// muchas personas comparten la misma IP, así que un límite más bajo bloquearía a gente real.
+export const limiteRegistro = rateLimit({
+  windowMs: 60 * 60_000,
+  limit: config.limiteRegistroPorHora,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  handler: (_req, _res, next, opciones) => next(new AppError(429, 'LIMITE_REGISTROS',
+    'Se crearon demasiadas cuentas desde tu red. Intenta más tarde.', undefined, { 'Retry-After': Math.ceil(opciones.windowMs / 1000) })),
+});

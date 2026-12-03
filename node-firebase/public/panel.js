@@ -96,21 +96,22 @@ function pintarSesion() {
   const s = sesion();
   $('#sesion').innerHTML = s
     ? `<span>${esc(s.usuario.nombre)} <span class="chip ${s.usuario.rol === 'admin' ? 'aviso' : ''}">${esc(s.usuario.rol)}</span></span><button class="sec" id="salir">Salir</button>`
-    : `<button class="sec" data-login="admin">Entrar como admin</button><button class="sec" data-login="cliente">Entrar como cliente</button>`;
+    : `<form id="form-login" style="display:flex;gap:6px;flex-wrap:wrap"><input name="email" type="email" placeholder="email" required autocomplete="username" style="width:170px"><input name="password" type="password" placeholder="contraseña" required autocomplete="current-password" style="width:130px"><button class="sec">Ingresar</button></form>`;
   document.querySelectorAll('[data-admin]').forEach((el) => { el.style.display = esAdmin() ? '' : 'none'; });
   const activa = document.querySelector('nav button.activo');
   if (activa?.hasAttribute('data-admin') && !esAdmin()) mostrarVista('catalogo');
   pintarCarrito();
 }
 
-const CREDENCIALES = { admin: ['admin@tienda.pe', 'Admin123*'], cliente: ['cliente@tienda.pe', 'Cliente123*'] };
-$('#sesion').addEventListener('click', async (ev) => {
-  if (ev.target.id === 'salir') { delete estado.sesiones[estado.base]; guardar('sesiones', estado.sesiones); return pintarSesion(); }
-  const rol = ev.target.dataset.login;
-  if (!rol) return;
+// Sin credenciales escritas en el código: el panel es público y cualquiera podría leerlas
+$('#sesion').addEventListener('click', (ev) => {
+  if (ev.target.id === 'salir') { delete estado.sesiones[estado.base]; guardar('sesiones', estado.sesiones); pintarSesion(); }
+});
+$('#sesion').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const form = new FormData(ev.target);
   try {
-    const [email, password] = CREDENCIALES[rol];
-    const { datos } = await api('POST', '/auth/login', { email, password });
+    const { datos } = await api('POST', '/auth/login', { email: form.get('email'), password: form.get('password') });
     estado.sesiones[estado.base] = datos;
     guardar('sesiones', estado.sesiones);
     pintarSesion();
@@ -119,7 +120,7 @@ $('#sesion').addEventListener('click', async (ev) => {
     // Sin status = la petición ni siquiera llegó (API apagada, URL equivocada o Render "dormido")
     const pista = e.status === undefined
       ? `No se pudo conectar con ${estado.base}. ¿La API está encendida y es la opción correcta del selector?`
-      : e.status === 401 ? 'Usuario o contraseña incorrectos. ¿Ejecutaste el seed en esta API?' : e.message;
+      : e.status === 401 ? 'Usuario o contraseña incorrectos.' : e.message;
     toast(pista, 'mal');
   }
 });

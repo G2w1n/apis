@@ -22,6 +22,9 @@ services:
       # Pega aquí TODO el contenido del JSON de la cuenta de servicio de Firebase (proyecto probandoapi-8c9b8)
       - key: FIREBASE_SERVICE_ACCOUNT
         sync: false
+      # Contraseña REAL del admin (la de seed.json es pública y solo sirve en local). Mín. 8, mayúscula, número y símbolo
+      - key: ADMIN_PASSWORD
+        sync: false
       # Correos (opcional): clave de API de Brevo y el correo remitente verificado en Brevo
       - key: BREVO_API_KEY
         sync: false

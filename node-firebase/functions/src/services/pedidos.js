@@ -7,6 +7,9 @@ import { pedidoJSON } from '../utils/serializar.js';
 import { conCandado } from '../utils/candado.js';
 import * as auditoria from './auditoria.js';
 import { cotizar } from './envios.js';
+import { cambiaCatalogo } from '../utils/catalogo.js';
+import { config } from '../config.js';
+import { avisarPedido } from './correo.js';
 
 // Máquina de estados: qué transiciones están permitidas desde cada estado
 export const TRANSICIONES = {
@@ -39,11 +42,23 @@ const refIdempotencia = (usuarioId, clave) =>
  * Si dos clientes compran el último producto al mismo tiempo, Firestore detecta el
  * conflicto, reintenta una de las transacciones y esta vez verá stock 0 → no hay sobreventa.
  */
-export async function crear(usuarioId, itemsSolicitados, claveIdempotencia, { envio, pago } = {}) {
+export const crear = (...args) => cambiaCatalogo(() => crearSinCache(...args));
+async function crearSinCache(usuarioId, itemsSolicitados, claveIdempotencia, { envio, pago } = {}) {
   const items = agruparItems(itemsSolicitados);
   if (envio) cotizar(envio.distrito, 0); // valida la cobertura antes de tocar el stock
   const pedidoRef = col.pedidos.doc();
   const idemRef = claveIdempotencia ? refIdempotencia(usuarioId, claveIdempotencia) : null;
+
+  // Anti-acaparamiento: sin este límite alguien podría crear muchos pedidos sin pagar
+  // y dejar el stock en 0 para los demás. (Un reintento con la misma Idempotency-Key no cuenta.)
+  if (!idemRef || !(await idemRef.get()).exists) {
+    const suyos = await col.pedidos.where('usuario_id', '==', usuarioId).get();
+    const pendientes = suyos.docs.filter((d) => d.data().estado === 'pendiente').length;
+    if (pendientes >= config.maxPedidosPendientes) {
+      throw new AppError(429, 'DEMASIADOS_PENDIENTES',
+        `Tienes ${pendientes} pedidos pendientes de pago. Págalos o cancélalos antes de hacer uno nuevo.`);
+    }
+  }
 
   return conCandado(items.map((i) => i.producto_id), () => db.runTransaction(async (tx) => {
     // --- Lecturas (Firestore exige leer todo antes de escribir) ---
@@ -139,7 +154,8 @@ export async function obtener(id, usuario) {
 }
 
 // Cancelar devuelve el stock de cada item y lo registra como "entrada" en el kardex
-export async function cancelar(id, usuario) {
+export const cancelar = (id, usuario) => cambiaCatalogo(() => cancelarSinCache(id, usuario));
+async function cancelarSinCache(id, usuario) {
   const ref = col.pedidos.doc(id);
   const previo = await ref.get();
   const claves = previo.exists ? previo.data().items.map((i) => i.producto_id) : [];
@@ -182,4 +198,22 @@ export async function cambiarEstado(id, estado, usuario) {
     auditoria.registrar(tx, usuario, 'pedido.estado', 'pedido', id, { de: pedido.estado, a: estado });
     return pedidoJSON(id, { ...pedido, estado, historial });
   });
+}
+
+// Los pedidos que siguen "pendiente" después de PEDIDO_PENDIENTE_HORAS se cancelan solos:
+// el stock vuelve al catálogo y el cliente recibe un correo. Lo ejecuta server.js cada 10 minutos.
+const SISTEMA = { id: null, rol: 'admin', ip: null };
+export async function cancelarVencidos() {
+  const limite = Date.now() - config.horasPedidoPendiente * 60 * 60_000;
+  const snap = await col.pedidos.where('estado', '==', 'pendiente').get();
+  let cancelados = 0;
+  for (const doc of snap.docs.filter((d) => d.data().created_at.toMillis() < limite)) {
+    try {
+      avisarPedido(await cancelar(doc.id, SISTEMA));
+      cancelados++;
+    } catch (e) {
+      if (e.codigo !== 'TRANSICION_INVALIDA') console.error(`No se pudo cancelar el pedido vencido ${doc.id}:`, e.message);
+    }
+  }
+  return cancelados;
 }

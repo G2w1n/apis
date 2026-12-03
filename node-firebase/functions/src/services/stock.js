@@ -5,9 +5,11 @@ import { leerPaginacion, paginar } from '../utils/paginacion.js';
 import { movimientoJSON, productoJSON } from '../utils/serializar.js';
 import { conCandado } from '../utils/candado.js';
 import * as auditoria from './auditoria.js';
+import { cambiaCatalogo } from '../utils/catalogo.js';
 
 // Entrada (compra a proveedor) o salida manual (merma, robo, uso interno)
-export async function registrarMovimiento({ producto_id, tipo, cantidad, motivo }, actor) {
+export const registrarMovimiento = (datos, actor) => cambiaCatalogo(() => registrarMovimientoSinCache(datos, actor));
+async function registrarMovimientoSinCache({ producto_id, tipo, cantidad, motivo }, actor) {
   const productoRef = col.productos.doc(producto_id);
   const movRef = col.movimientos.doc();
   return conCandado([producto_id], () => db.runTransaction(async (tx) => {

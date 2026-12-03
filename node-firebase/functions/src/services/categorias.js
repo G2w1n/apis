@@ -2,13 +2,13 @@ import { db, col } from '../firebase.js';
 import { AppError } from '../utils/AppError.js';
 import { categoriaJSON } from '../utils/serializar.js';
 import * as auditoria from './auditoria.js';
+import { cambiaCatalogo, enCache } from '../utils/catalogo.js';
 
-export async function listar() {
-  const snap = await col.categorias.orderBy('nombre').get();
-  return snap.docs.map((d) => categoriaJSON(d.id, d.data()));
-}
+export const listar = () => enCache('categorias', async () =>
+  (await col.categorias.orderBy('nombre').get()).docs.map((d) => categoriaJSON(d.id, d.data())));
 
-export async function crear({ nombre, descripcion }, actor) {
+export const crear = (datos, actor) => cambiaCatalogo(() => crearSinCache(datos, actor));
+async function crearSinCache({ nombre, descripcion }, actor) {
   const ref = col.categorias.doc();
   const data = { nombre, descripcion, created_at: new Date() };
   try {

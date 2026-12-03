@@ -4,10 +4,39 @@ import { db, col, exigirCredenciales } from '../src/firebase.js';
 import * as usuarios from '../src/services/usuarios.js';
 import * as categorias from '../src/services/categorias.js';
 import * as productos from '../src/services/productos.js';
+import bcrypt from 'bcryptjs';
+import { passwordFuerte } from '../src/schemas.js';
+import { FieldValue } from '../src/firebase.js';
 
 exigirCredenciales();
 
 const seed = JSON.parse(await readFile(new URL('../../../shared/seed.json', import.meta.url)));
+
+/*
+ * Contraseña real del administrador.
+ * La de seed.json (Admin123*) es pública en GitHub y solo sirve para pruebas locales.
+ * En producción se define la variable ADMIN_PASSWORD en Render: al arrancar se aplica
+ * y se cierran todas las sesiones de admin abiertas con la contraseña anterior.
+ */
+async function aplicarPasswordAdmin() {
+  const nueva = process.env.ADMIN_PASSWORD;
+  const admin = (await col.usuarios.where('email', '==', 'admin@tienda.pe').limit(1).get()).docs[0];
+  if (!admin) return;
+  if (!nueva) {
+    if (!process.env.FIRESTORE_EMULATOR_HOST && await bcrypt.compare('Admin123*', admin.data().password_hash)) {
+      console.warn('⚠ ATENCIÓN: el admin usa la contraseña pública de ejemplo. Define ADMIN_PASSWORD en Render.');
+    }
+    return;
+  }
+  const valida = passwordFuerte.safeParse(nueva);
+  if (!valida.success) {
+    console.error(`✗ ADMIN_PASSWORD no se aplicó: ${valida.error.issues.map((i) => i.message).join('; ')}`);
+    return;
+  }
+  if (await bcrypt.compare(nueva, admin.data().password_hash)) return; // ya está aplicada
+  await admin.ref.update({ password_hash: await bcrypt.hash(nueva, 10), sesion_version: FieldValue.increment(1) });
+  console.log('✓ Contraseña del admin actualizada desde ADMIN_PASSWORD (se cerraron las sesiones anteriores)');
+}
 
 // --si-vacio: no toca nada si ya hay usuarios (para ejecutarlo en cada arranque en la nube)
 if (process.argv.includes('--si-vacio') && !(await col.usuarios.limit(1).get()).empty) {
@@ -38,6 +67,7 @@ if (process.argv.includes('--si-vacio') && !(await col.usuarios.limit(1).get()).
       if (Object.keys(cambios).length) await doc.ref.update(cambios);
     }
   }
+  await aplicarPasswordAdmin();
   console.log(`Firestore ya tiene datos: no se ejecuta el seed (productos nuevos: ${agregados}, imágenes asignadas: ${asignadas}, fichas técnicas: ${fichas})`);
   process.exit(0);
 }
@@ -51,5 +81,6 @@ for (const c of seed.categorias) cats[c.nombre] = (await categorias.crear(c, { i
 for (const { categoria, ...p } of seed.productos) {
   await productos.crear({ ...p, categoria_id: cats[categoria] }, { id: ids['admin@tienda.pe'] });
 }
+await aplicarPasswordAdmin();
 console.log(`Seed listo: ${seed.usuarios.length} usuarios, ${seed.categorias.length} categorías, ${seed.productos.length} productos`);
 process.exit(0);

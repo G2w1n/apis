@@ -143,7 +143,8 @@ Sin stock suficiente → `409 Conflict`
 `PROHIBIDO` (403), `DEMASIADOS_INTENTOS` / `LIMITE_PETICIONES` (429), `NO_ENCONTRADO` / `RUTA_NO_ENCONTRADA` (404), `EMAIL_EN_USO` / `SKU_DUPLICADO` / `CATEGORIA_DUPLICADA` /
 `STOCK_INSUFICIENTE` / `CONFLICTO_CONCURRENCIA` (409), `PRODUCTO_NO_DISPONIBLE` / `TRANSICION_INVALIDA` / `CATEGORIA_INVALIDA` (422).
 
-**Usuarios de prueba** (los crea el seed, [`shared/seed.json`](shared/seed.json)):
+**Usuarios de prueba** (los crea el seed, [`shared/seed.json`](shared/seed.json)). Solo sirven **en local / con el emulador**:
+en producción la contraseña del admin se define con la variable secreta `ADMIN_PASSWORD` en Render.
 
 | Rol | Email | Contraseña |
 |---|---|---|
